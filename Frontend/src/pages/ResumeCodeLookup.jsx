@@ -1,9 +1,12 @@
 import { useState } from "react";
+const BASE = import.meta.env.VITE_API_URL || "";
+
 
 function ResumeCodeLookup() {
   const [searchMobile, setSearchMobile] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  
 
   const handleLookup = async () => {
     setError("");
@@ -12,7 +15,7 @@ function ResumeCodeLookup() {
 
     try {
       const token = sessionStorage.getItem("token");
-      const res = await fetch("/api/auth/receptionist/lookup-resume-code", {
+      const res = await fetch(`${BASE}/api/auth/receptionist/lookup-resume-code`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

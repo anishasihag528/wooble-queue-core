@@ -2,9 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import ResumeCodeLookup from "./ResumeCodeLookup";
 import { io } from "socket.io-client";
 
-const BASE = "";
+const BASE = import.meta.env.VITE_API_URL || "";
 
-<ResumeCodeLookup />
 
 export default function ReceptionistDashboard() {
   const [queue, setQueue] = useState([]);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+const BASE = import.meta.env.VITE_API_URL || "";
 
 export default function Login(){
     const [role, setRole] = useState(null);
@@ -10,6 +10,7 @@ export default function Login(){
     const [otp, setOtp] = useState(["", "", "", "", "", ""]);
     const [clinicKey, setClinicKey] = useState("");
     const [resumeCode, setResumeCode] = useState("");
+
 
     const handleOtpChange = (val, idx) => {
       const updated = [...otp];
@@ -27,7 +28,7 @@ export default function Login(){
     const sendOTP = async () => {
        if (!name.trim() || !mobile.trim()) return alert("Enter name and mobile");
        try {
-        await fetch("/api/auth/patient/send-otp",{
+        await fetch(`${BASE}/api/auth/patient/send-otp`,{
             method:"POST",
             headers:{"Content-Type": "application/json"},
             body: JSON.stringify({name,mobile}),
@@ -43,7 +44,7 @@ export default function Login(){
       const code = otp.join("");
       if (code.length < 6) return alert("Enter full OTP");
       try{
-        const res = await fetch("/api/auth/patient/verify-otp",{
+        const res = await fetch(`${BASE}/api/auth/patient/verify-otp`,{
             method:"POST",
             headers:{"Content-Type": "application/json"},
             body:JSON.stringify({name, mobile, otp:code})
@@ -68,7 +69,7 @@ export default function Login(){
     const handleClinicLogin = async () => {
       if (!clinicKey) return alert("Enter clinic key");
       try{
-        const res = await axios.post("/api/auth/receptionist/login",{clinicKey});
+        const res = await axios.post(`${BASE}/api/auth/receptionist/login`,{clinicKey});
 
         const data = await res.data;
         if(data.token){
@@ -86,7 +87,7 @@ export default function Login(){
     const handleResume = async () => {
        if (!resumeCode.trim() || !mobile.trim()) return alert("Enter resume code and mobile number");
        try {
-            const res = await fetch("/api/auth/patient/resume", {
+            const res = await fetch(`${BASE}/api/auth/patient/resume`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ resumeCode, mobile }),

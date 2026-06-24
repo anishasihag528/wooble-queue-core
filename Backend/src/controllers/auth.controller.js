@@ -1,117 +1,53 @@
 import PatientModel from "../models/patient.model.js"
 import jwt from "jsonwebtoken"
-import OTP from "../models/otp.model.js"
 import Receptionist from "../models/receptionist.model.js"
 import dotenv from "dotenv";
 
 dotenv.config();
 
-const generateOTP = ()=>{
-    return Math.floor(100000 + Math.random()*900000).toString();
-}
 
-const sendOTP = async(req, res)=>{
+const patientLogin = async (req, res) => {
     try {
-        const{mobile, name}= req.body;
+        const { name, mobile } = req.body;
 
-        if(!mobile || !name){
+        if (!name?.trim() || !mobile?.trim()) {
             return res.status(400).json({
-                message:"name and mobile are required"
-            })
-        }
-        
-        //generate OTP 
-        const otp = generateOTP();
-        const expiresAt = new Date(Date.now()+ 5*60*1000);
-
-
-        //save
-        await OTP.findOneAndUpdate(
-            {mobile},
-            {otp, expiresAt},
-            {upsert:true, new:true}
-        ) 
-        console.log(`OTP sent to ${mobile} is ${otp}`)
-
-        return res.status(200).json({
-            message:"OTP sent successfully"
-        })
-        
-    } catch (error) {
-        return res.status(500).json({
-            message:error.message
-        });
-    }
-};
-
-const verifyOTP = async(req,res)=>{
-    try {
-        const {mobile, name, otp} = req.body;
-
-        if(!mobile || !name || !otp){
-            return res.status(400).json({
-                message:"mobile, name and otp are required"
-            })
+                message: "name and mobile are required"
+            });
         }
 
-        //check otp is exix=st or not and not expired 
-        const record = await OTP.findOne({mobile});
-        if(!record){
-            return res.status(400).json({
-                message:"OTP not found"
-            })
-        }
-        if(record.otp !== otp){
-            return res.status(400).json({
-                message:"Invalid OTP"
-            })
-        }
-        if(record.expiresAt < new Date()){
-            return res.status(400).json({
-                message:"OTP expired"
-            })
-        };
-   
-        //check patient already exist 
-        //if yes register and if no create a new patient
-        let patient = await PatientModel.findOne({mobile});
-        if(!patient){
+        let patient = await PatientModel.findOne({ mobile });
+        if (!patient) {
             patient = await PatientModel.create({
                 mobile,
                 name,
-                isverified:true,
+                isverified: true,
                 resumeCode: generateResumeCode()
             });
-        }
-        else{
-            patient.isverified = true;
+        } else {
+            patient.name = name;
             if (!patient.resumeCode) {
                 patient.resumeCode = generateResumeCode();
-            };
+            }
             await patient.save();
         }
 
-        await OTP.findOneAndDelete({mobile});
-
-        //create JWT token
-        const token = jwt.sign({_id: patient._id , role:"patient"},
+        const token = jwt.sign({ _id: patient._id, role: "patient" },
             process.env.JWT_SECRET,
-            {expiresIn:"7d"}
+            { expiresIn: "7d" }
         );
 
         return res.status(200).json({
             token,
-            role:"patient",
-            name:patient.name,
+            role: "patient",
+            name: patient.name,
             resumeCode: patient.resumeCode
-        })
-        
-    } catch (error) {
-        return res.status(500).json({
-            message:error.message
         });
+
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
     }
-}
+};
 
 const receptionistLogin = async (req,res)=>{
     try {
@@ -229,8 +165,7 @@ const lookupResumeCode = async (req, res) => {
 };
 
 export default {
-    sendOTP,
-    verifyOTP,
+    patientLogin,
     receptionistLogin,
     generateResumeCode,
     resumeSession,
